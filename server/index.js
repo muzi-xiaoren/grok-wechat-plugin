@@ -425,9 +425,20 @@ async function pollAccount(account, log) {
     log(`session expired bot=${account.ilinkBotId}`);
     return { messages: [], expired: true };
   }
-  const collected = await collectInbound(raw.msgs || [], account);
+  const msgs = raw.msgs || [];
+  if (msgs.length) {
+    log(`raw msgs=${msgs.length} ` + JSON.stringify(msgs.map((m) => ({
+      type: m.message_type,
+      state: m.message_state,
+      from: m.from_user_id,
+      items: (m.item_list || []).map((i) => i.type),
+      text: (m.item_list || []).map((i) => i?.text_item?.text || i?.voice_item?.text || "").filter(Boolean).join("|"),
+    }))).slice(0, 800));
+  }
+  const collected = await collectInbound(msgs, account);
   const state = loadState();
   const allowed = collected.messages.filter((m) => isAllowed(state, m.from_user_id));
+  if (msgs.length) log(`collected=${collected.messages.length} allowed=${allowed.length}`);
   return { messages: allowed, expired: false };
 }
 
